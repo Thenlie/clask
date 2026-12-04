@@ -108,8 +108,9 @@ func runList(cmd *cobra.Command, lf *listFlags, limit int) error {
 func newListCmd() *cobra.Command {
 	lf := &listFlags{}
 	cmd := &cobra.Command{
-		Use:   "list",
-		Short: "List tasks across registered projects",
+		Use:     "list",
+		Aliases: []string{"ls"},
+		Short:   "List tasks across registered projects",
 		Long: `List open tasks from every registered task file, highest priority first.
 Done and dropped tasks are hidden unless --all or an explicit --status is given.`,
 		Example: `  clask list
