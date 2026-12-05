@@ -118,6 +118,14 @@ func TestEndToEnd(t *testing.T) {
 	if !strings.HasPrefix(out, "project\tid\tpriority\tstatus\tdue\ttitle\n") || !strings.Contains(out, "demo\tfirst-task\t1\tdone\t") {
 		t.Errorf("tsv output:\n%s", out)
 	}
+	out = must(t, "list", "-o", "csv", "--all", "-l")
+	if !strings.HasPrefix(out, "project,id,priority,status,due,title,description\n") || !strings.Contains(out, "Body text") {
+		t.Errorf("csv --long output:\n%s", out)
+	}
+	out = must(t, "list", "--all", "--long")
+	if !strings.Contains(out, "demo/first-task\n") || !strings.Contains(out, "Body text") {
+		t.Errorf("list --long output:\n%s", out)
+	}
 	out = must(t, "list", "-o", "jsonl")
 	if strings.Count(out, "\n") != 2 || !strings.HasPrefix(out, `{"project":"demo"`) {
 		t.Errorf("jsonl output:\n%s", out)

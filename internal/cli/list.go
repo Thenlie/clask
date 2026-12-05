@@ -20,6 +20,7 @@ type listFlags struct {
 	all       bool
 	sortKey   string
 	format    string
+	long      bool
 }
 
 func (lf *listFlags) bind(cmd *cobra.Command) {
@@ -33,6 +34,7 @@ func (lf *listFlags) bind(cmd *cobra.Command) {
 	f.BoolVarP(&lf.all, "all", "a", false, "include done and dropped tasks")
 	f.StringVar(&lf.sortKey, "sort", "priority", "sort by priority, due, created or project")
 	f.StringVarP(&lf.format, "format", "o", "table", "output format: table, tsv, csv, jsonl (or --json)")
+	f.BoolVarP(&lf.long, "long", "l", false, "include each task's description (full detail in table, extra column in csv/tsv)")
 }
 
 func (lf *listFlags) filter() (core.Filter, core.SortKey, error) {
@@ -92,13 +94,20 @@ func runList(cmd *cobra.Command, lf *listFlags, limit int) error {
 		}
 		return render.JSON(out, listOutput{Tasks: entries, Warnings: warns})
 	}
+	headers := render.TaskHeaders
+	if lf.long {
+		headers = render.TaskHeadersLong
+	}
 	switch lf.format {
 	case "table":
+		if lf.long {
+			return render.TaskDetails(out, entries, fl.Today)
+		}
 		return render.TaskTable(out, entries, fl.Today)
 	case "tsv":
-		return render.Delimited(out, '\t', render.TaskHeaders, render.TaskRows(entries))
+		return render.Delimited(out, '\t', headers, render.TaskRows(entries, lf.long))
 	case "csv":
-		return render.Delimited(out, ',', render.TaskHeaders, render.TaskRows(entries))
+		return render.Delimited(out, ',', headers, render.TaskRows(entries, lf.long))
 	case "jsonl":
 		return render.JSONLines(out, entries)
 	}
@@ -112,12 +121,16 @@ func newListCmd() *cobra.Command {
 		Aliases: []string{"ls"},
 		Short:   "List tasks across registered projects",
 		Long: `List open tasks from every registered task file, highest priority first.
-Done and dropped tasks are hidden unless --all or an explicit --status is given.`,
+Done and dropped tasks are hidden unless --all or an explicit --status is given.
+--long adds each task's description: the table becomes one full task per
+block, and csv/tsv gain a description column. JSON output always has it.`,
 		Example: `  clask list
   clask list -p falcon -s blocked
   clask list -t infra -t sync --sort due
   clask list --overdue
   clask list --all -o tsv | tw
+  clask list -l -p falcon
+  clask list -p falcon -o csv -l > tasks.csv
   clask list --json | jq '.tasks[].title'`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {

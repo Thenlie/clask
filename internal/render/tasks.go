@@ -79,21 +79,48 @@ func TaskTable(w io.Writer, entries []core.Entry, today taskfile.Date) error {
 // TaskHeaders are the column names shared by the table and delimited formats.
 var TaskHeaders = []string{"project", "id", "priority", "status", "due", "title"}
 
+// TaskHeadersLong are TaskHeaders plus the task body, for --long csv/tsv.
+var TaskHeadersLong = append(TaskHeaders[:len(TaskHeaders):len(TaskHeaders)], "description")
+
 func taskColumns() []Column {
 	return []Column{{Header: "PROJECT"}, {Header: "ID"}, {Header: "P", Right: true}, {Header: "STATUS"}, {Header: "DUE"}, {Header: "TITLE"}}
 }
 
 // TaskRows renders entries as plain (uncolored) cells for csv/tsv output.
-func TaskRows(entries []core.Entry) [][]string {
+// With long set, each row ends with the task body (see TaskHeadersLong).
+func TaskRows(entries []core.Entry, long bool) [][]string {
 	rows := make([][]string, 0, len(entries))
 	for _, e := range entries {
 		due := ""
 		if e.Due != nil {
 			due = e.Due.String()
 		}
-		rows = append(rows, []string{e.Selector(), e.ID, fmt.Sprint(e.Priority), string(e.Status), due, e.Title})
+		row := []string{e.Selector(), e.ID, fmt.Sprint(e.Priority), string(e.Status), due, e.Title}
+		if long {
+			row = append(row, e.Body)
+		}
+		rows = append(rows, row)
 	}
 	return rows
+}
+
+// TaskDetails prints every entry with TaskDetail, separated by blank lines.
+func TaskDetails(w io.Writer, entries []core.Entry, today taskfile.Date) error {
+	if len(entries) == 0 {
+		_, err := fmt.Fprintln(w, dim.Sprint("no tasks"))
+		return err
+	}
+	for i, e := range entries {
+		if i > 0 {
+			if _, err := fmt.Fprintln(w); err != nil {
+				return err
+			}
+		}
+		if err := TaskDetail(w, e, today); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // TaskDetail prints one task with every field and its body.

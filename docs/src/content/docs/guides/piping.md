@@ -9,7 +9,7 @@ The table is for reading. For everything else, pick a machine format.
 |---|---|
 | `--json` | One JSON document. See the [JSON reference](/clask/reference/json/). |
 | `-o jsonl` | One task per line, for streaming tools. |
-| `-o tsv` / `-o csv` | Header row plus one row per task, no colour. |
+| `-o tsv` / `-o csv` | Header row plus one row per task, no colour. Add `-l` for a `description` column. |
 | `show --md` | The task as a frontmatter block plus markdown body. |
 
 Colour turns off automatically when output isn't a terminal. Set
@@ -28,6 +28,17 @@ clask list --all -o tsv | tw
 ```
 
 Or with any CSV viewer: `clask list -o csv > tasks.csv`.
+
+Add `-l` (`--long`) to include each task's description as a final column.
+Multi-line descriptions are quoted, so use a viewer that understands CSV
+quoting:
+
+```bash
+clask list -p falcon -o csv -l > tasks.csv
+```
+
+In the default table format, `-l` prints every task in full, as `clask show`
+would.
 
 ## jq recipes
 
